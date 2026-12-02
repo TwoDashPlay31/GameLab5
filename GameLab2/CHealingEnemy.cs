@@ -11,9 +11,6 @@ namespace GameLab2
         public double HealChance { get; private set; }  // 0..1
         public double HealPercent { get; private set; } // 1..100
 
-        // Сработало ли лечение на последнем ударе (для сообщения в интерфейсе)
-        public bool HealedLastHit { get; private set; }
-
         public CHealingEnemy(string name, BigNumber maxHitPoints, BigNumber goldReward, string icon,
                              double healChance, double healPercent)
             : base(name, maxHitPoints, goldReward, icon)
@@ -27,15 +24,15 @@ namespace GameLab2
         // Своё поведение: иногда лечится вместо получения урона
         public override bool TakeDamage(BigNumber dmg, out BigNumber reward)
         {
-            HealedLastHit = false;
-
             if (!IsDead && rng.NextDouble() < HealChance)
             {
-                HealedLastHit = true;
                 BigNumber healed = CurrentHitPoints + MaxHitPoints * (HealPercent / 100.0);
                 // здоровье не может стать больше максимального
                 CurrentHitPoints = healed > MaxHitPoints ? MaxHitPoints : healed;
                 reward = new BigNumber("0");
+
+                // урона не было — сообщаем через то же событие, что противник вылечился
+                OnDamaged(new BigNumber("0"), $"{Name} вылечился!");
                 return false;
             }
 

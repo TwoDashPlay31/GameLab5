@@ -1,14 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 
 namespace GameLab2
 {
     // Контроллер бонусных сфер (адаптированный CController из GameLab3).
     // Вся логика появления / исчезновения / сбора сфер здесь, а не в окне.
+    // С ЛР5 контроллер НЕ трогает Canvas окна: он только сообщает через события,
+    // что сфера появилась или исчезла, а рисует/убирает её подписчик (окно).
     internal class CBonusController
     {
+        // События на основе делегата SceneEvent
+        public event SceneEvent? addObject;    // сфера появилась
+        public event SceneEvent? removeObject; // сфера исчезла (собрана или истекла)
+
         // Все сферы хранятся в ОДНОМ списке через тип базового класса.
         // Благодаря полиморфизму контроллеру не важно, какая это сфера:
         // он просто вызывает onClick(), а нужный override выбирается сам.
@@ -64,53 +69,59 @@ namespace GameLab2
                 newObj = new CCooldownSphere(position, size, lifetime);
 
             objects.Add(newObj);
+
+            // событие вместо canvas.Children.Add(...): "?." — вызвать, только если есть подписчики
+            addObject?.Invoke(this, new CSceneEventArgs(newObj.getSprite()));
             return newObj;
         }
 
+        // Убрать сферу: оповещаем подписчиков и удаляем из списка
+        private void destroyObject(CCollectable obj, string message)
+        {
+            CSceneEventArgs e = new CSceneEventArgs(obj.getSprite());
+            e.msg = message;
+            removeObject?.Invoke(this, e);
+            objects.Remove(obj);
+        }
+
         // Тик: появление новых сфер и удаление тех, у кого кончилось время жизни
-        public void update(double delta, Canvas canvas, BigNumber goldForSphere)
+        public void update(double delta, BigNumber goldForSphere)
         {
             time += delta;
             if (time >= nextSpawnTime && sceneSize.Width > 0 && sceneSize.Height > 0)
             {
                 time = 0;
                 nextSpawnTime = RandomBetween(minSpawnTime, maxSpawnTime);
-                CCollectable newObj = spawnObject(goldForSphere);
-                canvas.Children.Add(newObj.getSprite());
+                spawnObject(goldForSphere);
             }
 
             for (int i = objects.Count - 1; i >= 0; i--)
             {
                 if (objects[i].updateLifetime(delta))
-                {
-                    canvas.Children.Remove(objects[i].getSprite());
-                    objects.RemoveAt(i);
-                }
+                    destroyObject(objects[i], ""); // истекла — сообщения в лог нет
             }
         }
 
         // Клик по зоне: если попали по сфере — применяем её эффект и убираем её.
-        // Возвращает собранную сферу или null, если клик был мимо сфер.
-        public CCollectable? mouseClick(Point mousePosition, Canvas canvas, Player player)
+        // Возвращает true, если клик попал по сфере.
+        public bool mouseClick(Point mousePosition, Player player)
         {
             for (int i = objects.Count - 1; i >= 0; i--)
             {
                 CCollectable obj = objects[i];
                 if (obj.onClick(player, mousePosition)) // полиморфный вызов
                 {
-                    canvas.Children.Remove(obj.getSprite());
-                    objects.RemoveAt(i);
-                    return obj;
+                    destroyObject(obj, $"Сфера: {obj.Title}");
+                    return true;
                 }
             }
-            return null;
+            return false;
         }
 
-        public void clear(Canvas canvas)
+        public void clear()
         {
-            foreach (CCollectable obj in objects)
-                canvas.Children.Remove(obj.getSprite());
-            objects.Clear();
+            for (int i = objects.Count - 1; i >= 0; i--)
+                destroyObject(objects[i], "");
         }
     }
 }

@@ -18,6 +18,16 @@ namespace GameLab2
         // Каждый тип обязан описать себя сам
         public abstract string TypeTitle { get; }
 
+        // ЛР5: противник не обновляет интерфейс сам, а только сообщает о полученном уроне
+        public event EnemyEvent? damaged;
+
+        // Вызов события вынесен в protected-метод, чтобы его могли вызвать и наследники
+        // (событие напрямую можно вызвать только внутри класса, где оно объявлено)
+        protected void OnDamaged(BigNumber dmg, string msg)
+        {
+            damaged?.Invoke(this, new CEnemyEventArgs(this, dmg, msg));
+        }
+
         protected CEnemy(string name, BigNumber maxHitPoints, BigNumber goldReward, string icon)
         {
             Name = name;
@@ -49,11 +59,13 @@ namespace GameLab2
                 CurrentHitPoints = new BigNumber("0");
                 IsDead = true;
                 reward = GoldReward;
+                OnDamaged(dmg, $"{Name}: -{dmg}");
                 return true;
             }
 
             CurrentHitPoints = CurrentHitPoints - dmg;
             reward = new BigNumber("0");
+            OnDamaged(dmg, $"{Name}: -{dmg}");
             return false;
         }
     }
