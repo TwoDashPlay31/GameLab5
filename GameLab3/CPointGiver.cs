@@ -25,5 +25,10 @@ namespace GameLab3
             controller.pointsIncrease(pointsValue);
             return true;
         }
+
+        public override string getClickMessage()
+        {
+            return $"+{pointsValue:F0} очков";
+        }
     }
 }

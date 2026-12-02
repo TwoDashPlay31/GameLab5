@@ -33,6 +33,13 @@ namespace GameLab3
 
         public abstract bool onClick(CPlayer player, CController controller, Point mousePosition);
 
+        // Сообщение для лога после клика. virtual (а не abstract): есть разумный
+        // текст по умолчанию, а наследники МОГУТ (но не обязаны) его переопределить.
+        public virtual string getClickMessage()
+        {
+            return "Шарик собран";
+        }
+
         public Ellipse getSprite() { return sprite; }
 
         public bool updateLifetime(double delta)

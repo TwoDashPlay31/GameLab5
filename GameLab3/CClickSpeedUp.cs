@@ -22,8 +22,13 @@ namespace GameLab3
             if (isMouseOnObject(mousePosition) == false)
                 return false;
 
-            player.increaseSpeed(speedModifier); 
+            player.increaseSpeed(speedModifier);
             return true;
+        }
+
+        public override string getClickMessage()
+        {
+            return "Бонус: клик быстрее";
         }
     }
 }
