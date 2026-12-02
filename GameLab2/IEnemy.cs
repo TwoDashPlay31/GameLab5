@@ -13,6 +13,9 @@ namespace GameLab2
         BigNumber GoldReward { get; }
         bool IsDead { get; }
 
+        // Событие "противник получил урон (или вылечился)" — интерфейс может объявлять события
+        event EnemyEvent? damaged;
+
         // Получить урон. true — противник погиб, в reward награда за него
         bool TakeDamage(BigNumber damage, out BigNumber reward);
     }
