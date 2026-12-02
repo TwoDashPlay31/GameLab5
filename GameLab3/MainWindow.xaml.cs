@@ -31,14 +31,40 @@ namespace GameLab3
 
             player = new CPlayer(1.5);
 
+            // Контроллер создаётся ОДИН раз, и на его события подписываемся здесь, в конструкторе.
+            // (Если создавать контроллер на каждую игру, пришлось бы каждый раз подписываться заново.)
+            controller = new CController(1.0, 0, new Size(600, 400));
+            controller.addObject += addObjectInScene;
+            controller.removeObject += removeObjectFromScene;
+            controller.removeObject += logMessage; // второй обработчик на то же событие
+
             timer = new DispatcherTimer();
             timer.Interval = new TimeSpan(0, 0, 0, 0, 100);
             timer.Tick += Timer_Tick;
         }
 
+        // Обработчик события addObject: добавить спрайт на сцену
+        public void addObjectInScene(object sender, CControllerEventArgs e)
+        {
+            GameCanvas.Children.Add(e.sprite);
+        }
+
+        // Обработчик события removeObject: убрать спрайт со сцены
+        public void removeObjectFromScene(object sender, CControllerEventArgs e)
+        {
+            GameCanvas.Children.Remove(e.sprite);
+        }
+
+        // Отдельный обработчик того же события removeObject: запись в лог
+        public void logMessage(object sender, CControllerEventArgs e)
+        {
+            if (e.msg != "")
+                LogList.Items.Insert(0, e.msg);
+        }
+
         private void Timer_Tick(object sender, EventArgs e)
         {
-            controller.update(0.1, GameCanvas);
+            controller.update(0.1);
             player.update(0.1);
 
             gameTimeElapsed += 0.1;
@@ -50,13 +76,12 @@ namespace GameLab3
             if (gameTimeElapsed >= maxGameTime)
             {
                 timer.Stop();
-                GameCanvas.Children.Clear();
-                controller.Objects.Clear();
+                controller.clear(); // уберёт все шарики через событие removeObject
                 TxtHint.Text = "Игра окончена. Нажмите «Начать игру», чтобы сыграть ещё раз";
                 TxtHint.Visibility = Visibility.Visible;
-                LogList.Items.Add($"Игра окончена. Счёт: {controller.Points:F0}");
+                LogList.Items.Insert(0, $"Игра окончена. Счёт: {controller.Points:F0}");
                 MessageBox.Show($"Игра окончена! Вы набрали {controller.Points:F0} очков.", "Финиш");
-                BtnStart.IsEnabled = true; 
+                BtnStart.IsEnabled = true;
             }
         }
 
@@ -66,19 +91,13 @@ namespace GameLab3
 
             Point mousePosition = e.GetPosition(GameCanvas);
 
-            double oldPoints = controller.Points;
+            controller.mouseClick(mousePosition, player);
 
-            controller.mouseClick(mousePosition, GameCanvas, player);
-
-            if (controller.Points > oldPoints)
-            {
-                TxtScore.Text = $"{controller.Points:F0}";
-            }
+            TxtScore.Text = $"{controller.Points:F0}";
         }
 
         private void BtnStart_Click(object sender, RoutedEventArgs e)
         {
-            GameCanvas.Children.Clear();
             LogList.Items.Clear();
             gameTimeElapsed = 0;
 
@@ -94,12 +113,12 @@ namespace GameLab3
                 sceneSize = new Size(600, 400);
             }
 
-            controller = new CController(1.0, 0, sceneSize);
+            controller.restart(sceneSize);
 
             BtnStart.IsEnabled = false;
 
             timer.Start();
-            LogList.Items.Add("Игра началась!");
+            LogList.Items.Insert(0, "Игра началась!");
         }
     }
 }

@@ -24,5 +24,10 @@ namespace GameLab3
             controller.lifetimeIncrease(speedModifier);
             return true;
         }
+
+        public override string getClickMessage()
+        {
+            return "Шарики живут меньше";
+        }
     }
 }
