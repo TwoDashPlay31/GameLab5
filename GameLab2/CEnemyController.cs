@@ -39,7 +39,7 @@ namespace GameLab2
             current.damaged += OnCurrentDamaged;
 
             enemyChanged?.Invoke(this, new CEnemyEventArgs(current, new BigNumber("0"),
-                                                           $"Появился: {current.Name} ({current.TypeTitle})"));
+                                                           $"Появился: {current.Name}"));
         }
 
         // Событие противника "пробрасываем" дальше, подписчикам контроллера.
